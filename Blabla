@@ -1,0 +1,41 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack game.zip
+        run: |
+          apt-get update -y && apt-get install -y unzip
+          mkdir -p project
+          unzip -o game.zip -d project
+
+      - name: Setup export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+
+      - name: Import project
+        working-directory: project
+        run: godot --headless --import || true
+
+      - name: Export Windows x64
+        working-directory: project
+        run: |
+          mkdir -p build
+          godot --headless --export-release "Windows Desktop" build/Exploration.exe
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Exploration-Windows-x64
+          path: project/build
